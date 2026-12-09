@@ -630,9 +630,9 @@ dependencies = [
 
 [[package]]
 name = "infrahub"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04ebedc0c6cd1df17c17346e1a969d54eb9bc050013e11cd113450385f5f9f52"
+checksum = "7649c306a590a1298b90664a125182fce6bfb75f6d06966627429117d99d9731"
 dependencies = [
  "graphql-parser",
  "reqwest",

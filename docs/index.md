@@ -42,13 +42,25 @@ it is ignored when reading from `--schema-file`.
 
 entity detection:
 
-infrahub-erd identifies model entities in the graphql schema by looking for
-object types with an `id` field, excluding infrastructure types like attribute
-wrappers (`TextAttribute`, `NumberAttribute`), edge/connection types
-(`NestedEdged*`, `NestedPaginated*`), and root types (`Query`, `Mutation`).
+when any object type in the schema implements `CoreNode` or `CoreGroup`, the
+entities are the object types that implement one of the two. a schema where none
+does, such as a partial or hand-written one, falls back to taking every object
+type with an `id` field.
 
-relationships are detected from fields whose types reference other entities,
-either directly or through infrahub's connection type naming conventions.
+either way, these object types are never entities:
+
+- attribute wrappers: the types implementing `AttributeInterface`, such as
+  `TextAttribute` and `Dropdown`. only when no type in the schema implements it
+  does the name decide, and every `*Attribute` type counts as a wrapper
+- the profile kinds infrahub generates, which implement `CoreProfile`
+- root types and `PageInfo`, by name: `Query`, `Mutation`, `Subscription`
+- edge and connection types, by name prefix: `NestedEdged*`, `NestedPaginated*`,
+  `Edged*`, `Paginated*`
+
+a field is a relationship when its type is a drawn entity, or a drawn entity's
+name behind one of infrahub's prefixes: `NestedPaginated`, `NestedEdged`,
+`Paginated`, `Edged` or `Related`. the two `Paginated` prefixes and list types
+mean many, everything else means one.
 
 generics:
 
@@ -89,14 +101,11 @@ and `descendants` of a hierarchical kind, which infrahub computes from its
 
 attributes:
 
-fields whose types are attribute wrappers (object types implementing
-`AttributeInterface`, such as `TextAttribute` and `NumberAttribute`) render as
-attributes on the entity. a field whose type is a graphql `enum` is shown as an
-attribute too, with its allowed values listed inline: an
+fields whose types are attribute wrappers render as attributes on the entity. a
+field whose type is a graphql `enum` is shown as an attribute too, with its
+allowed values listed inline: an
 `enum DeviceStatus { ACTIVE MAINTENANCE DECOMMISSIONED }` used as
 `status: DeviceStatus` renders as
 `DeviceStatus(ACTIVE,MAINTENANCE,DECOMMISSIONED)`, so the choices stay visible in
-the diagram instead of hidden behind the type name. mermaid separates the values
-with `-` rather than `,`: its ER attribute lexer rejected a comma there until
-11.16 (june 2026), so a pinned or embedded renderer older than that cannot draw
-the comma form.
+the diagram instead of hidden behind the type name. mermaid output separates the
+values with `-` instead of `,`.

@@ -484,3 +484,47 @@ fn excluding_a_generic_hands_its_members_back_to_the_implementor() {
         );
     }
 }
+
+/// the schema a stock infrahub 1.11.2 serves at `/schema.graphql`.
+///
+/// an unmodified copy of `schema/infrahub.graphql` from
+/// <https://github.com/cyberwitchery/infrahub.rs> at commit
+/// ef2cb74786c84dd594cd330ea87f4b9df06ba76b (first released in v0.4.4), sha256
+/// 3376f0bb6aedd9434e3c651b23ecddbfb3f904618a9ddec714a99a50a114ac65.
+/// infrahub.rs is MIT licensed; infrahub, which generated the file, is
+/// Apache-2.0.
+fn stock_schema() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/infrahub-1.11.2-schema.graphql")
+}
+
+/// the expected numbers were counted in the sdl by a script that shares no code
+/// with this crate, not copied from its output.
+#[test]
+fn stock_schema_counts() {
+    let schema = stock_schema();
+    let out = run(&["--schema-file", schema.to_str().unwrap()]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let dot = String::from_utf8(out.stdout).expect("stdout was not utf-8");
+
+    let (edges, rest): (Vec<&str>, Vec<&str>) =
+        dot.lines().partition(|line| line.contains("\" -> \""));
+    let (inheritance, relationships): (Vec<&str>, Vec<&str>) = edges
+        .into_iter()
+        .partition(|line| line.contains("arrowhead=onormal"));
+    let entities = rest
+        .iter()
+        .filter(|line| line.starts_with("  \"") && line.contains("\" [label="))
+        .count();
+
+    // 65 object types implement CoreNode or CoreGroup, 4 of them are profiles,
+    // and 20 generics are pointed at
+    assert_eq!(entities, 65 - 4 + 20);
+    assert_eq!(relationships.len(), 65);
+    assert_eq!(inheritance.len(), 44);
+    // dot ends every attribute row with `\l`
+    assert_eq!(dot.matches("\\l").count(), 223);
+}
